@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Notes ESIROI – Étudiants</title>
+
+<!-- Application installable -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0a2e6e">
+<meta name="description" content="Consultation des relevés de notes — ESIROI, Université de La Réunion.">
+
+<!-- iPhone et iPad : ajout à l'écran d'accueil -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Notes ESIROI">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="icon" href="icones/icone-192.png">
+
+<style>
+  :root { --bleu:#0a2e6e; --texte:#22272f; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#fff; }
+  #cadre {
+    position:fixed; inset:0; width:100%; height:100%; border:0; display:block;
+    padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
+  }
+  /* Écran de démarrage : logo + indicateur, identique à l'application Android */
+  #demarrage {
+    position:fixed; inset:0; background:#fff; z-index:10;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:30px; transition:opacity .3s ease;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  }
+  #demarrage.parti { opacity:0; pointer-events:none; }
+  #demarrage img { width:min(62vw, 260px); height:auto; }
+  .roue {
+    width:42px; height:42px; border:4px solid #dbe3ee; border-top-color:var(--bleu);
+    border-radius:50%; animation:tourne .9s linear infinite;
+  }
+  @keyframes tourne { to { transform:rotate(360deg); } }
+  #demarrage p { margin:0; font-size:14px; color:var(--texte); }
+  #horsligne {
+    position:fixed; inset:0; background:#fff; z-index:20; display:none;
+    flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:32px;
+    text-align:center; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  }
+  #horsligne h1 { color:#c0202a; font-size:20px; margin:0; }
+  #horsligne p  { color:var(--texte); font-size:15px; margin:0; }
+  #horsligne button {
+    margin-top:10px; padding:10px 22px; border:0; border-radius:8px;
+    background:var(--bleu); color:#fff; font-size:15px; cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<iframe id="cadre" title="Notes ESIROI – Étudiants" allow="clipboard-write; downloads"></iframe>
+
+<div id="demarrage">
+  <img src="icones/logo-demarrage.png" alt="ESIROI">
+  <div class="roue"></div>
+  <p>Chargement en cours&hellip;</p>
+</div>
+
+<div id="horsligne">
+  <h1>Pas de connexion</h1>
+  <p>V&eacute;rifiez votre connexion Internet, puis r&eacute;essayez.</p>
+  <button onclick="charger()">R&eacute;essayer</button>
+</div>
+
+<script>
+  var URL_APPLICATION = 'https://script.google.com/macros/s/AKfycbzx2MyFKImYae_atVYkaShUC62yteEL0qBe38y5_WLvdmKus0Ffi_Wev-dOUCrKgUka1A/exec';
+  var cadre     = document.getElementById('cadre');
+  var demarrage = document.getElementById('demarrage');
+  var horsligne = document.getElementById('horsligne');
+  var masque    = false;
+
+  function masquerDemarrage() {
+    if (masque) { return; }
+    masque = true;
+    demarrage.classList.add('parti');
+    setTimeout(function () { demarrage.style.display = 'none'; }, 320);
+  }
+
+  function charger() {
+    masque = false;
+    demarrage.style.display = 'flex';
+    demarrage.classList.remove('parti');
+    if (!navigator.onLine) { horsligne.style.display = 'flex'; masquerDemarrage(); return; }
+    horsligne.style.display = 'none';
+    cadre.src = URL_APPLICATION;
+  }
+
+  cadre.addEventListener('load', masquerDemarrage);
+  window.addEventListener('online',  function () { horsligne.style.display = 'none'; });
+  window.addEventListener('offline', function () { horsligne.style.display = 'flex'; });
+
+  // Filet de sécurité : l'écran de démarrage ne reste jamais indéfiniment
+  setTimeout(masquerDemarrage, 12000);
+
+  charger();
+
+  // Enregistrement du service worker (mode hors ligne et installation)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () { });
+    });
+  }
+</script>
+</body>
+</html>
