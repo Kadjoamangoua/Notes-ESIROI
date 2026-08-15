@@ -51,6 +51,27 @@
     margin-top:10px; padding:10px 22px; border:0; border-radius:8px;
     background:var(--bleu); color:#fff; font-size:15px; cursor:pointer;
   }
+  /* Barre de secours : choix du compte Google */
+  #secours {
+    position:fixed; left:0; right:0; bottom:0; z-index:15;
+    background:#0a2e6e; color:#fff; padding:8px 10px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+    font-size:13px; display:none; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));
+  }
+  #secours span { margin-right:4px; }
+  #secours button {
+    border:0; border-radius:6px; padding:6px 11px; font-size:13px;
+    background:#fff; color:#0a2e6e; cursor:pointer;
+  }
+  #secours button.actif { background:#7aa7e8; color:#fff; }
+  #ouvrir {
+    position:fixed; right:10px; bottom:10px; z-index:14;
+    background:rgba(10,46,110,.86); color:#fff; border:0; border-radius:20px;
+    padding:8px 14px; font-size:12px; cursor:pointer;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));
+  }
 </style>
 </head>
 <body>
@@ -69,6 +90,17 @@
   <button onclick="charger()">R&eacute;essayer</button>
 </div>
 
+
+<button id="ouvrir" onclick="afficherSecours()">Page blanche&nbsp;?</button>
+
+<div id="secours">
+  <span>Plusieurs comptes Google&nbsp;? Essayez&nbsp;:</span>
+  <button onclick="essayer(0)">Compte&nbsp;1</button>
+  <button onclick="essayer(1)">Compte&nbsp;2</button>
+  <button onclick="essayer(2)">Compte&nbsp;3</button>
+  <button onclick="essayer(null)">Sans compte</button>
+</div>
+
 <script>
   var URL_APPLICATION = 'https://script.google.com/macros/s/AKfycbymz-YHqRSdvbWiZXAIx9s0rE7jLig6eae1yzlawY3Oqe_Ydq7ORcRKmrCZmc7YKbyE/exec';
   var cadre     = document.getElementById('cadre');
@@ -83,13 +115,49 @@
     setTimeout(function () { demarrage.style.display = 'none'; }, 320);
   }
 
+
+  /* ---- Tolérance aux comptes Google multiples ----------------------------
+     Sur un appareil connecté à plusieurs comptes, Google refuse parfois
+     d'afficher l'application (« Impossible d'ouvrir le fichier »).
+     Insérer /u/0/, /u/1/… dans l'adresse force le compte à utiliser.
+     Le choix qui fonctionne est mémorisé pour les fois suivantes.        */
+  function adressePourCompte(indice) {
+    if (indice === null || indice === undefined) { return URL_APPLICATION; }
+    return URL_APPLICATION.replace('script.google.com/macros/',
+                                   'script.google.com/u/' + indice + '/macros/');
+  }
+
+  function compteMemorise() {
+    try {
+      var v = localStorage.getItem('esiroiCompte');
+      return (v === null || v === '') ? null : parseInt(v, 10);
+    } catch (e) { return null; }
+  }
+
+  function essayer(indice) {
+    try {
+      if (indice === null) { localStorage.removeItem('esiroiCompte'); }
+      else { localStorage.setItem('esiroiCompte', String(indice)); }
+    } catch (e) { }
+    var boutons = document.querySelectorAll('#secours button');
+    for (var i = 0; i < boutons.length; i++) { boutons[i].classList.remove('actif'); }
+    var actif = (indice === null) ? boutons[3] : boutons[indice];
+    if (actif) { actif.classList.add('actif'); }
+    charger();
+  }
+
+  function afficherSecours() {
+    var b = document.getElementById('secours');
+    b.style.display = (b.style.display === 'flex') ? 'none' : 'flex';
+  }
+
   function charger() {
     masque = false;
     demarrage.style.display = 'flex';
     demarrage.classList.remove('parti');
     if (!navigator.onLine) { horsligne.style.display = 'flex'; masquerDemarrage(); return; }
     horsligne.style.display = 'none';
-    cadre.src = URL_APPLICATION;
+    cadre.src = adressePourCompte(compteMemorise());
   }
 
   cadre.addEventListener('load', masquerDemarrage);
