@@ -1,6 +1,6 @@
 /* Service worker — coque de l'application Notes ESIROI – Étudiants
    Ne met en cache que l'enveloppe : les notes sont toujours chargées en direct. */
-const CACHE = 'esiroi-etudiants-v1.3';
+const CACHE = 'esiroi-etudiants-v1.4';
 const COQUE = [
   './',
   './index.html',
