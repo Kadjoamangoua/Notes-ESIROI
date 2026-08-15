@@ -99,6 +99,7 @@
   <button onclick="essayer(1)">Compte&nbsp;2</button>
   <button onclick="essayer(2)">Compte&nbsp;3</button>
   <button onclick="essayer(null)">Sans compte</button>
+  <button onclick="essayer('domaine')">Compte&nbsp;universit&eacute;</button>
 </div>
 
 <script>
@@ -121,8 +122,16 @@
      d'afficher l'application (« Impossible d'ouvrir le fichier »).
      Insérer /u/0/, /u/1/… dans l'adresse force le compte à utiliser.
      Le choix qui fonctionne est mémorisé pour les fois suivantes.        */
+  var DOMAINE_UNIVERSITE = 'univ-reunion.fr';
+
   function adressePourCompte(indice) {
     if (indice === null || indice === undefined) { return URL_APPLICATION; }
+    if (indice === 'domaine') {
+      // Forme réservée au domaine : lève le blocage sur les appareils
+      // connectés à plusieurs comptes Google.
+      return URL_APPLICATION.replace('script.google.com/macros/',
+                                     'script.google.com/a/macros/' + DOMAINE_UNIVERSITE + '/');
+    }
     return URL_APPLICATION.replace('script.google.com/macros/',
                                    'script.google.com/u/' + indice + '/macros/');
   }
@@ -130,7 +139,8 @@
   function compteMemorise() {
     try {
       var v = localStorage.getItem('esiroiCompte');
-      return (v === null || v === '') ? null : parseInt(v, 10);
+      if (v === null || v === '') { return null; }
+      return (v === 'domaine') ? 'domaine' : parseInt(v, 10);
     } catch (e) { return null; }
   }
 
@@ -141,7 +151,10 @@
     } catch (e) { }
     var boutons = document.querySelectorAll('#secours button');
     for (var i = 0; i < boutons.length; i++) { boutons[i].classList.remove('actif'); }
-    var actif = (indice === null) ? boutons[3] : boutons[indice];
+    var actif;
+    if (indice === null)            { actif = boutons[3]; }
+    else if (indice === 'domaine')  { actif = boutons[4]; }
+    else                            { actif = boutons[indice]; }
     if (actif) { actif.classList.add('actif'); }
     charger();
   }
